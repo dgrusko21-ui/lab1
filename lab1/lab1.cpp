@@ -33,8 +33,7 @@ double fromCelsius(double celsius, char toScale) {
 }
 
 bool isBelowAbsoluteZero(double value, char scale) {
-    double celsius = toCelsius(value, scale);
-    return celsius < -273.15 - 1e-9;
+    return toCelsius(value, scale) < -273.15 - 1e-9;
 }
 
 int main() {
@@ -51,8 +50,9 @@ int main() {
     double value = 0.0;
     char fromScale = 0;
     char toScale = 0;
+    std::string extra;
 
-    if (!(iss >> value >> fromScale >> toScale)) {
+    if (!(iss >> value >> fromScale >> toScale) || (iss >> extra)) {
         std::cout << "Помилка: некоректний формат вводу." << std::endl;
         return 1;
     }
