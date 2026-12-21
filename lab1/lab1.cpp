@@ -5,15 +5,24 @@
 #include <string>
 #include <windows.h>
 
+struct InputData {
+    double value = 0.0;
+    char fromScale = 0;
+    char toScale = 0;
+};
+
+// Приводить позначення шкали до верхнього регістру.
 char normalizeScale(char scale) {
     return static_cast<char>(std::toupper(static_cast<unsigned char>(scale)));
 }
 
+// Перевіряє, чи підтримується шкала (C, F або K).
 bool isValidScale(char scale) {
     char s = normalizeScale(scale);
     return s == 'C' || s == 'F' || s == 'K';
 }
 
+// Переводить значення із зазначеної шкали в градуси Цельсія.
 double toCelsius(double value, char fromScale) {
     switch (normalizeScale(fromScale)) {
     case 'C': return value;
@@ -23,6 +32,7 @@ double toCelsius(double value, char fromScale) {
     }
 }
 
+// Переводить значення з градусів Цельсія у цільову шкалу.
 double fromCelsius(double celsius, char toScale) {
     switch (normalizeScale(toScale)) {
     case 'C': return celsius;
@@ -32,8 +42,27 @@ double fromCelsius(double celsius, char toScale) {
     }
 }
 
+// Перевіряє, чи температура не нижча за абсолютний нуль (-273.15 °C).
 bool isBelowAbsoluteZero(double value, char scale) {
     return toCelsius(value, scale) < -273.15 - 1e-9;
+}
+
+// Розбирає рядок виду "<число> <шкала_з> <шкала_в>" без зайвих токенів.
+bool parseInput(const std::string& line, InputData& outData) {
+    std::istringstream iss(line);
+    double value = 0.0;
+    char fromScale = 0;
+    char toScale = 0;
+    std::string extra;
+
+    if (!(iss >> value >> fromScale >> toScale) || (iss >> extra)) {
+        return false;
+    }
+
+    outData.value = value;
+    outData.fromScale = normalizeScale(fromScale);
+    outData.toScale = normalizeScale(toScale);
+    return true;
 }
 
 int main() {
@@ -46,32 +75,24 @@ int main() {
         return 1;
     }
 
-    std::istringstream iss(line);
-    double value = 0.0;
-    char fromScale = 0;
-    char toScale = 0;
-    std::string extra;
-
-    if (!(iss >> value >> fromScale >> toScale) || (iss >> extra)) {
+    InputData input;
+    if (!parseInput(line, input)) {
         std::cout << "Помилка: некоректний формат вводу." << std::endl;
         return 1;
     }
 
-    fromScale = normalizeScale(fromScale);
-    toScale = normalizeScale(toScale);
-
-    if (!isValidScale(fromScale) || !isValidScale(toScale)) {
+    if (!isValidScale(input.fromScale) || !isValidScale(input.toScale)) {
         std::cout << "Помилка: невідома шкала (використовуйте C, F або K)." << std::endl;
         return 1;
     }
 
-    if (isBelowAbsoluteZero(value, fromScale)) {
+    if (isBelowAbsoluteZero(input.value, input.fromScale)) {
         std::cout << "Помилка: температура нижча за абсолютний нуль." << std::endl;
         return 1;
     }
 
-    double result = fromCelsius(toCelsius(value, fromScale), toScale);
+    double result = fromCelsius(toCelsius(input.value, input.fromScale), input.toScale);
     std::cout << std::fixed << std::setprecision(2);
-    std::cout << "Результат: " << result << " " << toScale << std::endl;
+    std::cout << "Результат: " << result << " " << input.toScale << std::endl;
     return 0;
 }
