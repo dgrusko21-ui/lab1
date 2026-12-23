@@ -16,10 +16,10 @@ char normalizeScale(char scale) {
     return static_cast<char>(std::toupper(static_cast<unsigned char>(scale)));
 }
 
-// Перевіряє, чи підтримується шкала (C, F або K).
+// Перевіряє, чи підтримується шкала (C, F, K або R).
 bool isValidScale(char scale) {
     char s = normalizeScale(scale);
-    return s == 'C' || s == 'F' || s == 'K';
+    return s == 'C' || s == 'F' || s == 'K' || s == 'R';
 }
 
 // Переводить значення із зазначеної шкали в градуси Цельсія.
@@ -28,6 +28,7 @@ double toCelsius(double value, char fromScale) {
     case 'C': return value;
     case 'F': return (value - 32.0) * 5.0 / 9.0;
     case 'K': return value - 273.15;
+    case 'R': return (value - 491.67) * 5.0 / 9.0;
     default:  return value;
     }
 }
@@ -38,6 +39,7 @@ double fromCelsius(double celsius, char toScale) {
     case 'C': return celsius;
     case 'F': return celsius * 9.0 / 5.0 + 32.0;
     case 'K': return celsius + 273.15;
+    case 'R': return (celsius + 273.15) * 9.0 / 5.0;
     default:  return celsius;
     }
 }
@@ -69,7 +71,7 @@ int main() {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
-    std::cout << "Введіть значення та дві шкали (C, F, K): ";
+    std::cout << "Введіть значення та дві шкали (C, F, K, R): ";
     std::string line;
     if (!std::getline(std::cin, line)) {
         return 1;
@@ -82,7 +84,7 @@ int main() {
     }
 
     if (!isValidScale(input.fromScale) || !isValidScale(input.toScale)) {
-        std::cout << "Помилка: невідома шкала (використовуйте C, F або K)." << std::endl;
+        std::cout << "Помилка: невідома шкала (використовуйте C, F, K або R)." << std::endl;
         return 1;
     }
 
