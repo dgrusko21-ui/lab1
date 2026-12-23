@@ -11,6 +11,9 @@ struct InputData {
     char toScale = 0;
 };
 
+constexpr double kAbsoluteZeroCelsius = -273.15;
+constexpr double kEpsilon = 1e-9;
+
 // Приводить позначення шкали до верхнього регістру.
 char normalizeScale(char scale) {
     return static_cast<char>(std::toupper(static_cast<unsigned char>(scale)));
@@ -22,29 +25,54 @@ bool isValidScale(char scale) {
     return s == 'C' || s == 'F' || s == 'K';
 }
 
-// Переводить значення із зазначеної шкали в градуси Цельсія.
-double toCelsius(double value, char fromScale) {
+// Переводить значення із зазначеної шкали в градуси Цельсія з перевіркою абсолютного нуля.
+bool tryToCelsius(double value, char fromScale, double& outCelsius, std::string& errorMessage) {
+    double celsius = 0.0;
     switch (normalizeScale(fromScale)) {
-    case 'C': return value;
-    case 'F': return (value - 32.0) * 5.0 / 9.0;
-    case 'K': return value - 273.15;
-    default:  return value;
+    case 'C':
+        celsius = value;
+        break;
+    case 'F':
+        celsius = (value - 32.0) * 5.0 / 9.0;
+        break;
+    case 'K':
+        celsius = value - 273.15;
+        break;
+    default:
+        errorMessage = "Помилка: невідома шкала.";
+        return false;
     }
+
+    if (celsius < kAbsoluteZeroCelsius - kEpsilon) {
+        errorMessage = "Помилка: температура нижча за абсолютний нуль.";
+        return false;
+    }
+
+    outCelsius = celsius;
+    return true;
 }
 
-// Переводить значення з градусів Цельсія у цільову шкалу.
-double fromCelsius(double celsius, char toScale) {
+// Переводить значення з градусів Цельсія у цільову шкалу з перевіркою абсолютного нуля.
+bool tryFromCelsius(double celsius, char toScale, double& outValue, std::string& errorMessage) {
+    if (celsius < kAbsoluteZeroCelsius - kEpsilon) {
+        errorMessage = "Помилка: температура нижча за абсолютний нуль.";
+        return false;
+    }
+
     switch (normalizeScale(toScale)) {
-    case 'C': return celsius;
-    case 'F': return celsius * 9.0 / 5.0 + 32.0;
-    case 'K': return celsius + 273.15;
-    default:  return celsius;
+    case 'C':
+        outValue = celsius;
+        return true;
+    case 'F':
+        outValue = celsius * 9.0 / 5.0 + 32.0;
+        return true;
+    case 'K':
+        outValue = celsius + 273.15;
+        return true;
+    default:
+        errorMessage = "Помилка: невідома шкала.";
+        return false;
     }
-}
-
-// Перевіряє, чи температура не нижча за абсолютний нуль (-273.15 °C).
-bool isBelowAbsoluteZero(double value, char scale) {
-    return toCelsius(value, scale) < -273.15 - 1e-9;
 }
 
 // Розбирає рядок виду "<число> <шкала_з> <шкала_в>" без зайвих токенів.
@@ -86,12 +114,20 @@ int main() {
         return 1;
     }
 
-    if (isBelowAbsoluteZero(input.value, input.fromScale)) {
-        std::cout << "Помилка: температура нижча за абсолютний нуль." << std::endl;
+    double celsius = 0.0;
+    double result = 0.0;
+    std::string errorMessage;
+
+    if (!tryToCelsius(input.value, input.fromScale, celsius, errorMessage)) {
+        std::cout << errorMessage << std::endl;
         return 1;
     }
 
-    double result = fromCelsius(toCelsius(input.value, input.fromScale), input.toScale);
+    if (!tryFromCelsius(celsius, input.toScale, result, errorMessage)) {
+        std::cout << errorMessage << std::endl;
+        return 1;
+    }
+
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "Результат: " << result << " " << input.toScale << std::endl;
     return 0;
