@@ -19,10 +19,10 @@ char normalizeScale(char scale) {
     return static_cast<char>(std::toupper(static_cast<unsigned char>(scale)));
 }
 
-// Перевіряє, чи підтримується шкала (C, F або K).
+// Перевіряє, чи підтримується шкала (C, F, K або R).
 bool isValidScale(char scale) {
     char s = normalizeScale(scale);
-    return s == 'C' || s == 'F' || s == 'K';
+    return s == 'C' || s == 'F' || s == 'K' || s == 'R';
 }
 
 // Переводить значення із зазначеної шкали в градуси Цельсія з перевіркою абсолютного нуля.
@@ -38,11 +38,19 @@ bool tryToCelsius(double value, char fromScale, double& outCelsius, std::string&
     case 'K':
         celsius = value - 273.15;
         break;
+    case 'R':
+        celsius = (value - 491.67) * 5.0 / 9.0;
+        break;
     default:
         errorMessage = "Помилка: невідома шкала.";
         return false;
+
     }
 
+
+    if (celsius < kAbsoluteZeroCelsius - kEpsilon) {
+        errorMessage = "Помилка: температура нижча за абсолютний нуль.";
+        return false;
     if (celsius < kAbsoluteZeroCelsius - kEpsilon) {
         errorMessage = "Помилка: температура нижча за абсолютний нуль.";
         return false;
@@ -50,6 +58,8 @@ bool tryToCelsius(double value, char fromScale, double& outCelsius, std::string&
 
     outCelsius = celsius;
     return true;
+}
+
 }
 
 // Переводить значення з градусів Цельсія у цільову шкалу з перевіркою абсолютного нуля.
@@ -97,7 +107,7 @@ int main() {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
-    std::cout << "Введіть значення та дві шкали (C, F, K): ";
+    std::cout << "Введіть значення та дві шкали (C, F, K, R): ";
     std::string line;
     if (!std::getline(std::cin, line)) {
         return 1;
@@ -110,7 +120,7 @@ int main() {
     }
 
     if (!isValidScale(input.fromScale) || !isValidScale(input.toScale)) {
-        std::cout << "Помилка: невідома шкала (використовуйте C, F або K)." << std::endl;
+        std::cout << "Помилка: невідома шкала (використовуйте C, F, K або R)." << std::endl;
         return 1;
     }
 
